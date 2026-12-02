@@ -60,6 +60,10 @@ button[aria-pressed=true]{background:linear-gradient(#fff58d,#ffc62b)}.head butt
 /* Main interface colours sampled from the association's website logo. */
 :root{--twbaa-blue:#124a95;--twbaa-pink:#e62888}
 #stadium .hitFlight{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+#storyPlayers{position:absolute;inset:0;z-index:4;pointer-events:none;container-type:inline-size}
+.storyPlayer{position:absolute;width:11%;transform:translate(-50%,-100%);text-align:center}
+.storyPlayer svg{width:72%;margin:auto;filter:drop-shadow(0 2px 2px #182d3b70)}
+.storyPlayer span{display:block;margin-top:-5%;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:9px;background:#102c43;color:#fff;font-size:clamp(8px,1.9cqw,16px);line-height:1.3}
 body{background:linear-gradient(150deg,#edf3fb,#faf4f8 75%)}
 header{background:linear-gradient(115deg,#10386e,var(--twbaa-blue));border-bottom-color:var(--twbaa-pink);box-shadow:0 4px #10386e}
 h1{text-shadow:0 2px #10386e}h1 small,.status,.head .hint{color:#edf3ff}
@@ -727,7 +731,7 @@ button.primary,.head button.primary{background:linear-gradient(#b41d69,#961355);
 <path d="M320.0 413.9 L396.8 423.0" stroke="#164b48" fill="none" stroke-width="1.8"/><circle cx="320.0" cy="413.9" r="3.2" stroke="#164b48" stroke-width="1.5" fill="#ffdb70"/>
 <path d="M122.1 384.1 L108.8 357.2" stroke="#164b48" fill="none" stroke-width="1.8"/><circle cx="122.1" cy="384.1" r="3.2" stroke="#164b48" stroke-width="1.5" fill="#ffdb70"/>
 </g>
-</svg><div id="mapButtons"></div></div>
+</svg><div id="mapButtons"></div><div id="storyPlayers" hidden></div></div>
 <div class="legend" id="fieldLegend"></div></section>
 <section class="panel" id="wall">
 <div class="panelhead"><h2 id="wallTitle">課程心得留言牆</h2><span id="wallCount"></span></div>
@@ -851,6 +855,7 @@ function playerArt(p, expression='ready') {
 function showPlayers(value) {
   players = Object.fromEntries(Object.entries(value||{}).filter(([,p])=>p && typeof p.name==='string'));
   drawTeam();
+  if (screen && p2()) drawStoryPlayers();
   stateLine();
 }
 function drawTeam() {
@@ -1011,6 +1016,7 @@ function drawField() {
   }));
   $('fieldLegend').hidden = story;
   $('fieldLegend').replaceChildren(...(story ? [] : courses.map(c=>node('div',c.name+'｜'+c.subject))));
+  drawStoryPlayers();
   if (!story) return;
   for (const [zone,total] of counts.entries()) {
     const score = zone === 0 ? 'red' : 'gold';
@@ -1018,6 +1024,54 @@ function drawField() {
     $(score+'Bar').max = counts[0]+counts[1] || 1;
     $(score+'Bar').value = total;
   }
+}
+function drawStoryPlayers() {
+  const layer=$('storyPlayers');
+  layer.hidden=!p2();
+  if (layer.hidden) { layer.replaceChildren(); return; }
+  const figures=new Map(Array.from(layer.children,el=>[el.dataset.answer,el]));
+  const visible=new Set();
+  for (const [zone,theme] of themes.entries()) {
+    const recent=list('phase2').filter(([,post])=>post.zone===zone)
+      .sort(([aId,a],[bId,b])=>(b.at||0)-(a.at||0)||bId.localeCompare(aId)).slice(0,3);
+    for (const [slot,[id,post]] of recent.entries()) {
+      visible.add(id);
+      let figure=figures.get(id);
+      if (!figure) {
+        figure=node('div',null,'storyPlayer');
+        figure.dataset.answer=id;
+        layer.append(figure);
+      }
+      const player=players[post.owner];
+      const name=player?.name || post.name || '教練';
+      const outfit={...appearance,...player};
+      const identity=JSON.stringify([name,outfit.cap,outfit.letter,outfit.jersey,outfit.bat]);
+      if (figure.dataset.identity!==identity) {
+        figure.innerHTML=playerArt(outfit,'sent');
+        figure.append(node('span',name));
+        figure.title=name+'｜'+theme.name;
+        figure.dataset.identity=identity;
+      }
+      figure.style.left=(theme.x+(slot===0 ? 0 : slot===1 ? -10 : 10))+'%';
+      figure.style.top=(slot===0 ? 63 : 61)+'%';
+    }
+  }
+  for (const [id,figure] of figures) if (!visible.has(id)) figure.remove();
+}
+function walkToStory(id) {
+  const figure=Array.from($('storyPlayers').children).find(el=>el.dataset.answer===id);
+  if (!figure || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const endX=parseFloat(figure.style.left), endY=parseFloat(figure.style.top);
+  const steps=Array.from({length:13},(_,i)=>{
+    const t=i/12;
+    return {left:(50+(endX-50)*t)+'%',top:(88+(endY-88)*t)+'%',
+      transform:'translate(-50%, '+(-100-(i%2)*10)+'%)'};
+  });
+  figure.animate(steps,{duration:1450,easing:'ease-out'});
+  figure.querySelector('svg')?.animate(
+    [{transform:'rotate(0)'},{transform:'rotate(-8deg)'},{transform:'rotate(8deg)'},{transform:'rotate(0)'}],
+    {delay:1450,duration:380}
+  );
 }
 function labels(phase,p) {
   return phase === 'phase1'
@@ -1184,7 +1238,7 @@ function receive(phase,data) {
   renderFeed();
   if (!screen || !previous) return;
   const arrivals = [...ids].filter(id=>!previous.has(id) && valid[id].zone === round.zone);
-  arrivals.forEach(id => animate(phase,valid[id]));
+  arrivals.forEach(id => phase==='phase2' ? walkToStory(id) : animate(phase,valid[id]));
   if (arrivals.length) announce(arrivals.length===1 ? '⚾ 新留言｜'+labels(phase,valid[arrivals[0]])[0] : `⚾ 收到 ${arrivals.length} 則新留言`);
 }
 const flightDuration = 1550;
