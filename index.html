@@ -715,16 +715,18 @@ button.primary,.head button.primary{background:linear-gradient(#b41d69,#961355);
 <polygon points="96.49,330.32 146.46,387.38 117.61,403.09 70.55,341.38" fill="#335e80"/>
 <polyline points="96.49,330.32 146.46,387.38" fill="none" stroke="#9ad0d8" stroke-width="2" stroke-linejoin="round"/>
 </g>
-<path d="M320.0 306.3 L268.8 286.7" stroke="#164b48" fill="none" stroke-width="1.8"/><circle cx="320.0" cy="306.3" r="3.2" stroke="#164b48" stroke-width="1.5" fill="#ffdb70"/>
-<path d="M335.6 173.8 L358.4 188.0" stroke="#164b48" fill="none" stroke-width="1.8"/><circle cx="335.6" cy="173.8" r="3.2" stroke="#164b48" stroke-width="1.5" fill="#ffdb70"/>
-<path d="M320.0 413.9 L396.8 423.0" stroke="#164b48" fill="none" stroke-width="1.8"/><circle cx="320.0" cy="413.9" r="3.2" stroke="#164b48" stroke-width="1.5" fill="#ffdb70"/>
 <g aria-label="一壘側界外防護區">
 <path d="m515 335 36-12 25 9-37 14Z" fill="#315f66"/>
 <path d="m515 335 24 9v6l-24-9Zm24 9 37-12v6l-37 13Z" fill="#27515b"/>
 <path d="m512 330 39-13 29 10-40 14Z" fill="#eff7e7" stroke="#285a60" stroke-width="1.6"/>
 <path d="m536 324 6-2 5 2 6-2 5 2-7 3 4 2-6 2-5-2-6 2-5-2 6-2Z" fill="#228b68"/>
 <path d="M543 344 L544 362" stroke="#164b48" stroke-width="1.8"/></g>
+<g id="coursePointers" aria-hidden="true">
+<path d="M320.0 306.3 L268.8 286.7" stroke="#164b48" fill="none" stroke-width="1.8"/><circle cx="320.0" cy="306.3" r="3.2" stroke="#164b48" stroke-width="1.5" fill="#ffdb70"/>
+<path d="M335.6 173.8 L358.4 188.0" stroke="#164b48" fill="none" stroke-width="1.8"/><circle cx="335.6" cy="173.8" r="3.2" stroke="#164b48" stroke-width="1.5" fill="#ffdb70"/>
+<path d="M320.0 413.9 L396.8 423.0" stroke="#164b48" fill="none" stroke-width="1.8"/><circle cx="320.0" cy="413.9" r="3.2" stroke="#164b48" stroke-width="1.5" fill="#ffdb70"/>
 <path d="M122.1 384.1 L108.8 357.2" stroke="#164b48" fill="none" stroke-width="1.8"/><circle cx="122.1" cy="384.1" r="3.2" stroke="#164b48" stroke-width="1.5" fill="#ffdb70"/>
+</g>
 </svg><div id="mapButtons"></div></div>
 <div class="legend" id="fieldLegend"></div></section>
 <section class="panel" id="wall">
@@ -996,6 +998,7 @@ function sorted() {
 }
 function drawField() {
   const story = p2();
+  $('coursePointers').style.display = story ? 'none' : '';
   const counts = (story ? themes : courses).map((_,i)=>list(view).filter(([,p])=>p.zone === i).length);
   $('mapButtons').replaceChildren(...(story ? themes : courses).map((item,i) => {
     const el = node('div',item.name,'mapbtn '+(item.tone||''));
