@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>開啟工作坊投影版</title>
+</head><body>
+<a id="screen" href="./index.html?mode=screen">開啟互動戰情室投影版</a>
+<script>
+const destination = new URL('./index.html', location.href);
+destination.search = location.search;
+destination.searchParams.set('mode', 'screen');
+document.getElementById('screen').href = destination.href;
+location.replace(destination.href);
+</script>
+</body></html>
